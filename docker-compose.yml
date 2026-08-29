@@ -1,0 +1,53 @@
+version: "3.8"
+
+# Convenience stack for local development.
+# Run: docker compose up -d postgres   (or "mysql")
+# Then run the Spring Boot app separately (mvn spring-boot:run) pointing at it.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: booking-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: booking_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  mysql:
+    image: mysql:8.4
+    container_name: booking-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: booking_db
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  app:
+    build: .
+    container_name: booking-app
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: booking_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: change-this-super-secret-key-min-32-characters-long
+      SEED_DATA: "true"
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres_data:
+  mysql_data:
